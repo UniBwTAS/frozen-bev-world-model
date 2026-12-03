@@ -85,6 +85,13 @@ class BEVDatasetConfig:
     sources:        List[Tuple[str, str]]   # [(pkl_path, latent_dir), ...]
     n_input_frames: int   = 3
     scene_gap_sec:  float = 2.0
+    window_max_gap_sec: Optional[float] = None
+                     # None = legacy behavior: consecutive frames within a
+                     #   time-gap scene form windows regardless of spacing
+                     #   (original nuScenes protocol, always 0.5 s there).
+                     # GeoBEV geo-split pkls set 0.75: the 80 geo-mixed scenes
+                     #   lose tokens to other splits, and their fragments would
+                     #   otherwise form windows with 1.0-1.5 s spacing.
     h5_path:        Optional[str] = None    # None = .npy mode
     packed_dir:     Optional[str] = None    # None = no memmap pack (mode C)
     latent_scale:   float = 1.0             # multiplicative normalization
@@ -309,6 +316,10 @@ class BEVLatentDataset(Dataset):
         # Create sliding-window sequences
         self._windows: List[List[Dict]] = []
 
+        max_gap_us = None
+        if config.window_max_gap_sec is not None:
+            max_gap_us = float(config.window_max_gap_sec) * 1e6
+
         for scene in active_scenes:
             n_frames  = len(scene)
             n_windows = n_frames - window_size + 1
@@ -321,7 +332,12 @@ class BEVLatentDataset(Dataset):
                 continue
 
             for i in range(n_windows):
-                self._windows.append(scene[i : i + window_size])
+                win = scene[i : i + window_size]
+                if max_gap_us is not None:
+                    ts = [f["timestamp"] for f in win]
+                    if any(b - a > max_gap_us for a, b in zip(ts[:-1], ts[1:])):
+                        continue
+                self._windows.append(win)
 
         if config.packed_dir:
             mode = f"packed-memmap ({self._packed_path})"

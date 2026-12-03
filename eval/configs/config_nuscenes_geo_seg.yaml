@@ -1,0 +1,95 @@
+# =============================================================================
+# GeoBEV evaluation: world-model training on the geographically disjoint
+# nuScenes split (Lilja et al., CVPR 2024; split files + geo-trained
+# BEVFusion checkpoint by anba, UniBwM TAS).
+#
+# Mirrors the paper's minimal segmentation operating point
+# (Smooth-L1 + channel-spread, 6.05M predictor, fp16 memmap packs) -- the
+# ONLY changes versus config_seg_beispiel.yaml are the data sources
+# (geo split pkls + geo latents), the window spacing filter, and the
+# decode-validation checkpoint (the geo-trained BEVFusion head).
+#
+# Paths are relative to the frozen-bev-world-model working directory; on
+# the cluster these are symlinks into /mnt/beegfs (see eval/README.md).
+# =============================================================================
+
+model:
+  d_model:    256
+  n_frames:   3
+  grid_size:  32
+  n_heads:    8
+  d_ff:       1024
+  n_layers:   4
+  dropout:    0.1
+  phase:      "cell"
+
+training:
+  epochs:         50
+  batch_size:     8
+  lr:             1.0e-4
+  weight_decay:   1.0e-4
+  patience:       10
+  miou_early_stop: true
+  miou_patience:   3
+  miou_min_delta:  0.014
+  seed:           42
+  num_workers:    4
+  prefetch_factor: 4
+  use_cosine:     true
+  log_every:      5
+  # Minimal objective of the paper (Smooth-L1 + channel spread)
+  lambda_mse:     1.0
+  lambda_cos:     0.0
+  lambda_mean:    0.0
+  lambda_std:     1.0
+  lambda_grad:    0.0
+  lambda_ssim:    0.0
+  recon_loss:     smooth_l1
+
+data:
+  mode: "explicit"
+
+  # Geographically disjoint split: the geo pkls hold ONLY tokens of their
+  # own split, so windows can never mix train/val locations.
+  train_sources:
+    - pkl_path:   "data/nuscenes/geo/nuscenes_infos_geo_train.pkl"
+      latent_dir: "data/latents/seg/geo/train"
+  val_sources:
+    - pkl_path:   "data/nuscenes/geo/nuscenes_infos_geo_val.pkl"
+      latent_dir: "data/latents/seg/geo/val"
+
+  # Windows only from frames at the nuScenes keyframe spacing (~0.5 s):
+  # the 80 geo-mixed scenes lose tokens to other splits; this filter drops
+  # windows whose frames are further apart than 0.75 s.
+  window_max_gap_sec: 0.75
+
+  use_packed:   true
+  packed_dtype: float16
+  train_packed_dir: "data/latents_packed_fp16/seg/geo/train"
+  val_packed_dir:   "data/latents_packed_fp16/seg/geo/val"
+
+decode_validation:
+  enabled:        true
+  # The geo-trained BEVFusion (anba: bevfusion_gt epoch 20, the .512/.506
+  # checkpoint) -- the frozen head this evaluation decodes through.
+  seg_checkpoint: "pretrained/bevfusion-geo-seg.pth"
+  decode_every:   3
+  n_subset:       300
+
+checkpoints:
+  dir:        "checkpoints/seg_geo_minimal"
+  save_every: 10
+
+inference:
+  pkl_path:   "data/nuscenes/geo/nuscenes_infos_geo_val.pkl"
+  latent_dir: "data/latents/seg/geo/val"
+  checkpoint_phase2: "checkpoints/seg_geo_minimal/phase2/best_miou.pt"
+  output_dir_phase2: "predictions/seg_geo_minimal"
+  batch_size:    1
+  device:        "auto"
+  rollout_steps: 0
+  max_samples:   null
+
+wandb:
+  project: "bev_worldmodel_geobev"
+  entity:  null

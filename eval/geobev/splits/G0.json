@@ -1,0 +1,57 @@
+{
+ "counts": {
+  "train": 27840,
+  "val": 6223,
+  "test": 6094
+ },
+ "per_location": {
+  "train": {
+   "singapore-onenorth": 5184,
+   "singapore-hollandvillage": 2382,
+   "singapore-queenstown": 3698,
+   "boston-seaport": 16576
+  },
+  "val": {
+   "singapore-onenorth": 1496,
+   "singapore-hollandvillage": 555,
+   "singapore-queenstown": 1390,
+   "boston-seaport": 2782
+  },
+  "test": {
+   "singapore-onenorth": 1424,
+   "singapore-hollandvillage": 490,
+   "singapore-queenstown": 1435,
+   "boston-seaport": 2745
+  }
+ },
+ "geo_vs_orig": {
+  "train": {
+   "train": 19191,
+   "val": 4383,
+   "test": 4266
+  },
+  "val": {
+   "train": 4257,
+   "val": 861,
+   "test": 1105
+  },
+  "test": {
+   "train": 4682,
+   "val": 775,
+   "test": 637
+  }
+ },
+ "scenes_cut": 80,
+ "within_5m_of_train": {
+  "geo": {
+   "val": 0.0095,
+   "test": 0.0098
+  },
+  "orig": {
+   "val": 0.7947,
+   "test": 0.8557
+  }
+ },
+ "fail": [],
+ "scenes_total": 1000
+}

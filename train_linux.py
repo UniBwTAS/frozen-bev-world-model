@@ -1110,6 +1110,7 @@ def build_dataloaders(cfg: dict) -> Tuple:
             batch_size    = train_cfg["batch_size"],
             n_input_frames= model_cfg["n_frames"],
             num_workers   = train_cfg.get("num_workers", 4),
+            window_max_gap_sec = data_cfg.get("window_max_gap_sec", None),
             seed          = train_cfg["seed"],
             train_h5_path = data_cfg.get("train_h5_path", None),
             val_h5_path   = data_cfg.get("val_h5_path",   None),
