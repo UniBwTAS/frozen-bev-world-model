@@ -20,7 +20,7 @@
 #SBATCH --output=/mnt/beegfs/ssd/lrt81/lepo/logs/inject_%A_%a.log
 #SBATCH --error=/mnt/beegfs/ssd/lrt81/lepo/logs/inject_%A_%a.err
 
-source "${EVAL_DIR:?EVAL_DIR not set}/jobs/slurm/geobev_common.sh"
+source "${EVAL_DIR:?EVAL_DIR not set}/jobs/slurm/geobev_common.bash"
 
 : "${INJECT_ROOT:?INJECT_ROOT not set}"
 CKPT="${CKPT:-$LEPO_ROOT/geo/ckpt_bevfusion_gt_epoch20.pth}"

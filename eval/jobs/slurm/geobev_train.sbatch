@@ -19,7 +19,7 @@
 #SBATCH --output=/mnt/beegfs/ssd/lrt81/lepo/logs/train_%A.log
 #SBATCH --error=/mnt/beegfs/ssd/lrt81/lepo/logs/train_%A.err
 
-source "${EVAL_DIR:?EVAL_DIR not set}/jobs/slurm/geobev_common.sh"
+source "${EVAL_DIR:?EVAL_DIR not set}/jobs/slurm/geobev_common.bash"
 
 WORK="${WORK:?WORK (frozen-bev-world-model workdir) not set}"
 ENVDIR="${ENVDIR:-$LEPO_ROOT/envs/worldmodel}"

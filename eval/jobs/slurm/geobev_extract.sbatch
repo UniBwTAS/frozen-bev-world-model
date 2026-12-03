@@ -1,7 +1,7 @@
 #!/bin/bash
 # geobev_extract.sbatch -- GeoBEV latent extraction job array (one chunk per task).
 #
-# Submit via submit_geobev_extract.sh (stamps the code tag). Required env
+# Submit via submit_geobev_extract.bash (stamps the code tag). Required env
 # (set by the submitter or --export):
 #   BEVFUSION_CHECKOUT  patched BEVFusion checkout (with data symlink)
 #   EVAL_DIR            eval/ directory of frozen-bev-world-model
@@ -20,7 +20,7 @@
 #SBATCH --output=/mnt/beegfs/ssd/lrt81/lepo/logs/extract_%A_%a.log
 #SBATCH --error=/mnt/beegfs/ssd/lrt81/lepo/logs/extract_%A_%a.err
 
-source "${EVAL_DIR:?EVAL_DIR not set}/jobs/slurm/geobev_common.sh"
+source "${EVAL_DIR:?EVAL_DIR not set}/jobs/slurm/geobev_common.bash"
 
 CKPT="${CKPT:-/mnt/beegfs/ssd/lrt81/lepo/geo/ckpt_bevfusion_gt_epoch20.pth}"
 CFG="${CFG:-$LEPO_ROOT/geo/configs/bevfusion_geo_gt_resolved.yaml}"

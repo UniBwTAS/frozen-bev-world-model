@@ -39,7 +39,7 @@ checkpoint -> result chain is reconstructible for the dissertation.
 
 All cluster jobs follow the rule: **nothing is written to `$HOME`**; all
 caches (`PIP_CACHE_DIR`, `XDG_CACHE_HOME`, `TORCH_HOME`, `HF_HOME`) are
-redirected to the work root (see `jobs/slurm/geobev_common.sh`).
+redirected to the work root (see `jobs/slurm/geobev_common.bash`).
 
 ```
 LEPO_ROOT (default /mnt/beegfs/ssd/lrt81/lepo)

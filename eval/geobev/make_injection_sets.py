@@ -32,7 +32,9 @@ import pickle
 import sys
 from pathlib import Path
 
-# repo modules (run from the frozen-bev-world-model workdir)
+# repo modules: this script lives in <workdir>/eval/geobev/ -- make the
+# frozen-bev-world-model root importable regardless of cwd.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from bev_dataset import BEVDatasetConfig, BEVLatentDataset
 import yaml
 
@@ -53,6 +55,11 @@ def main() -> int:
     pkl_path = next(s["pkl_path"] for s in data[f"{args.split}_sources"])
     latent_dir = next(s["latent_dir"] for s in data[f"{args.split}_sources"])
     gap = data.get("window_max_gap_sec")
+    # The pkl/latent paths in the config are relative to the workdir; resolve
+    # them so the symlinks we write below are absolute (relative link targets
+    # would break from the symlink's own location).
+    pkl_path = str(Path(pkl_path).resolve())
+    latent_dir = str(Path(latent_dir).resolve())
 
     ds_cfg = BEVDatasetConfig(
         sources=[(pkl_path, latent_dir)],

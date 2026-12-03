@@ -83,7 +83,7 @@ def main() -> int:
 
     # Pre-flight: every info's token must have an injectable latent.
     missing = []
-    for info in dataset.infos:
+    for info in dataset.data_infos:
         tok = info.get("token", None)
         if tok and not os.path.exists(os.path.join(args.latent_dir, f"bev_latent_{tok}.npy")):
             missing.append(tok)
