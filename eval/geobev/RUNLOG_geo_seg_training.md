@@ -91,6 +91,54 @@ geo-val** from the injection-based evaluation (persistence vs. forecast vs.
 real-latent, all decoded by the same frozen geo head) — not the raw proxy
 level. See the paper draft's GeoBEV section.
 
+## RESULTS — injection-based annotation mIoU on geo-val (2026-12-03 evening)
+
+SLURM job 328386 (+ resubmits 328402/328448), code tag `a2d5718b0`/`8370add73`,
+forecast checkpoint `best_miou.pt` (epoch 17, proxy 0.4497). Identical eval set
+for the three paper rows: **5,894 geo-val window targets** (4th frame of every
+eligible window), each row decoded by the same frozen geo head.
+
+| Row | map/mean/iou@max | n | note |
+|---|---|---|---|
+| Persistence | **0.2845** | 5,894 | last context frame as forecast |
+| Forecast (ours) | **0.3093** | 5,894 | `best_miou.pt` epoch 17 |
+| Real-latent oracle | **0.3433** | 5,894 | upper reference, same head |
+| Oracle, full val | 0.3490 | 3,996 | cross-check row; 2,227 batches lost to the spconv cascade (below) |
+
+Per-class iou@max (persistence / forecast / oracle):
+
+| class | pers | fcst | oracle |
+|---|---|---|---|
+| drivable_area | 0.5809 | 0.5986 | 0.6226 |
+| ped_crossing | 0.2138 | 0.2592 | 0.3098 |
+| walkway | 0.3220 | 0.3509 | 0.3956 |
+| stop_line | 0.1591 | 0.1740 | 0.1973 |
+| carpark_area | 0.2073 | 0.2282 | 0.2518 |
+| divider | 0.2239 | 0.2449 | 0.2824 |
+
+**Headline:** the forecast improves over persistence in every class and
+recovers **42.3 %** of the persistence-to-oracle gap
+((0.3093-0.2845)/(0.3433-0.2845)) under geographic shift — versus **75.6 %**
+on the standard split (IV paper numbers). The quantified cost of geographic
+generalization for latent forecasting through a frozen stack.
+
+**Cross-check caveat:** our full-val oracle (0.3490) deviates from anba's
+quoted .512/.506 rows — what exactly those rows measure (protocol, threshold
+aggregation, eval set) is still an open question for him (see README quirks).
+All four of our rows are internally consistent (same machinery, same GT
+pipeline, same threshold sweep via the dataset's own evaluate_map).
+
+**Cascade quirk (resolves the "stochastic" spconv picture):** the first
+genuinely empty-voxel lidar sample (scene-start tokens exist only outside the
+window-target set) poisons the CUDA context; subsequent unrelated samples
+then fail with spurious `N=0` at a high rate (~26 %). Rows over the window
+targets never hit a genuine empty sample -> zero failures; the full-val row
+did -> cascade. This also explains the multi-wave convergence during
+extraction (cascades, not per-sample coin flips). Lesson: treat any run that
+saw one N=0 as suspect; prefer restart-based isolation over in-process
+try/except for spconv errors (current driver logs them; consider chunked
+restart runs for future full-set evals).
+
 ## Known quirks / lessons from this run (2026-12-02/03)
 
 1. spconv `N=0` aborts during latent extraction are **stochastic**
