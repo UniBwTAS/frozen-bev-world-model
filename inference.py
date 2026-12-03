@@ -139,6 +139,7 @@ def build_test_loader(cfg, batch_size):
     dataset_cfg = BEVDatasetConfig(
         sources        = [(pkl_path, latent_dir)],
         n_input_frames = cfg["model"].get("n_frames", 3),
+        window_max_gap_sec = cfg.get("data", {}).get("window_max_gap_sec"),
     )
     dataset = BEVLatentDataset(dataset_cfg, scene_indices=None)
 

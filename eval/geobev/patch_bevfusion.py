@@ -58,16 +58,20 @@ HOOK = """\
             if _os.environ.get("LOAD_BEV_LATENTS", "0") == "1":
                 import numpy as _np
                 _dir = _os.environ.get("LATENT_LOAD_DIR", "/output/latents_in")
-                _tok = None
-                if isinstance(metas, (list, tuple)) and len(metas) > 0:
-                    _m0 = metas[0] if not hasattr(metas[0], "data") else metas[0].data
-                    if hasattr(_m0, "get"):
-                        _tok = _m0.get("sample_idx", None) or _m0.get("token", None)
-                _p = _os.path.join(_dir, "bev_latent_{}.npy".format(_tok))
-                _arr = _np.load(_p).astype("float32")
-                _t = torch.from_numpy(_arr).to(x.device)
+                _toks = []
+                if isinstance(metas, (list, tuple)):
+                    for _m in metas:
+                        _m0 = _m if not hasattr(_m, "data") else _m.data
+                        if hasattr(_m0, "get"):
+                            _toks.append(_m0.get("sample_idx", None) or _m0.get("token", None))
+                _arrs = [
+                    _np.load(_os.path.join(_dir, "bev_latent_{}.npy".format(t))).astype("float32")
+                    for t in _toks
+                ]
+                _t = torch.from_numpy(_np.stack(_arrs)).to(x.device)
                 if _t.ndim == 3:
                     _t = _t.unsqueeze(0)
+                _t = _t.to(dtype=x.dtype)
                 assert _t.shape == x.shape, \\
                     "latent_injection: shape {} != fuser {}".format(
                         tuple(_t.shape), tuple(x.shape))
@@ -76,11 +80,32 @@ HOOK = """\
 """
 
 
+MESHGRID_FIX_FROM = '        u, v = torch.meshgrid(coords, indexing="ij")'
+MESHGRID_FIX_TO = (
+    '        # torch-1.9 compat (GeoBEV patch): torch.meshgrid defaults to "ij"\n'
+    "        # in torch 1.9; the explicit kwarg needs torch >= 1.10.\n"
+    "        u, v = torch.meshgrid(coords)"
+)
+MESHGRID_TARGET = "mmdet3d/models/heads/segm/vanilla.py"
+
+
 def patch(checkout: Path) -> int:
     saver_dst = checkout / "latent_saver.py"
     saver_src = Path(__file__).resolve().parent / "latent_saver.py"
     shutil.copy2(saver_src, saver_dst)
     print(f"[ok] latent_saver.py -> {saver_dst}")
+
+    # torch-1.9 compat shim in the vanilla seg head (idempotent)
+    mg = checkout / MESHGRID_TARGET
+    mg_src = mg.read_text()
+    if MESHGRID_FIX_FROM in mg_src:
+        mg_backup = mg.with_suffix(".py.bak-geobev")
+        if not mg_backup.exists():
+            shutil.copy2(mg, mg_backup)
+        mg.write_text(mg_src.replace(MESHGRID_FIX_FROM, MESHGRID_FIX_TO, 1))
+        print(f"[ok] torch-1.9 meshgrid shim applied to {mg}")
+    else:
+        print("[ok] meshgrid shim already present or not needed")
 
     target = checkout / "mmdet3d" / "models" / "fusion_models" / "bevfusion.py"
     src = target.read_text()
@@ -106,14 +131,13 @@ def patch(checkout: Path) -> int:
 
 
 def undo(checkout: Path) -> int:
-    target = checkout / "mmdet3d" / "models" / "fusion_models" / "bevfusion.py"
-    backup = target.with_suffix(".py.bak-geobev")
-    if not backup.exists():
-        print("[info] no backup found -- nothing to undo")
-        return 0
-    shutil.copy2(backup, target)
-    backup.unlink()
-    print(f"[ok] restored {target} from backup")
+    for rel in ("mmdet3d/models/fusion_models/bevfusion.py", MESHGRID_TARGET):
+        target = checkout / rel
+        backup = target.with_suffix(".py.bak-geobev")
+        if backup.exists():
+            shutil.copy2(backup, target)
+            backup.unlink()
+            print(f"[ok] restored {target} from backup")
     return 0
 
 
