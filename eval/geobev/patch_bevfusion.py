@@ -64,10 +64,12 @@ HOOK = """\
                         _m0 = _m if not hasattr(_m, "data") else _m.data
                         if hasattr(_m0, "get"):
                             _toks.append(_m0.get("sample_idx", None) or _m0.get("token", None))
-                _arrs = [
-                    _np.load(_os.path.join(_dir, "bev_latent_{}.npy".format(t))).astype("float32")
-                    for t in _toks
-                ]
+                _arrs = []
+                for t in _toks:
+                    _a = _np.load(_os.path.join(_dir, "bev_latent_{}.npy".format(t))).astype("float32")
+                    if _a.ndim == 4 and _a.shape[0] == 1:
+                        _a = _a[0]  # extraction saved latents with their batch dim
+                    _arrs.append(_a)
                 _t = torch.from_numpy(_np.stack(_arrs)).to(x.device)
                 if _t.ndim == 3:
                     _t = _t.unsqueeze(0)
