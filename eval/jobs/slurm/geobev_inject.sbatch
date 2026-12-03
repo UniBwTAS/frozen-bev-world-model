@@ -31,9 +31,12 @@ PY="$ENVDIR/bin/python"
 
 VAL_PKL="$LEPO_ROOT/geo/infos/nuscenes_infos_geo_val.pkl"
 TARGETS_PKL="$INJECT_ROOT/targets/nuscenes_infos_geo_val_targets.pkl"
+# Row 0 evaluates ALL val tokens -> needs all 6,223 latents, so it points
+# at the raw extracted val dir (the targets-only oracle/ has just 5,894).
+RAW_VAL_LATENTS="$LEPO_ROOT/geo/latents/seg/geo/val"
 
 case "${SLURM_ARRAY_TASK_ID}" in
-  0) NAME=oracle_full;  INFO="$VAL_PKL";        DIR="$INJECT_ROOT/oracle" ;;
+  0) NAME=oracle_full;  INFO="$VAL_PKL";        DIR="$RAW_VAL_LATENTS" ;;
   1) NAME=oracle;       INFO="$TARGETS_PKL";    DIR="$INJECT_ROOT/oracle" ;;
   2) NAME=persistence;  INFO="$TARGETS_PKL";    DIR="$INJECT_ROOT/persistence" ;;
   3) NAME=forecast;     INFO="$TARGETS_PKL";    DIR="$INJECT_ROOT/forecast" ;;
