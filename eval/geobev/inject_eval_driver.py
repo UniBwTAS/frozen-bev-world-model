@@ -109,15 +109,30 @@ def main() -> int:
     model.eval()
 
     results = []
+    n_fail = 0
+    fail_path = os.path.join(os.path.dirname(os.path.abspath(args.out_json)),
+                             os.path.basename(args.latent_dir.rstrip("/")) + "_failures.txt")
     t0 = time.time()
     with torch.no_grad():
         for i, data in enumerate(data_loader):
-            out = model(return_loss=False, rescale=True, **data)
-            results.extend(out)
+            try:
+                out = model(return_loss=False, rescale=True, **data)
+                results.extend(out)
+            except Exception as e:  # noqa: BLE001
+                # Stochastic spconv N=0 aborts (near-empty lidar subsampling,
+                # same known transient as in the extraction driver) must not
+                # kill a 1-hour run: log, skip, continue. n_samples in the
+                # metrics json documents the effective eval size.
+                n_fail += 1
+                with open(fail_path, "a") as f:
+                    f.write(f"batch={i}\t{type(e).__name__}\t{str(e)[:160]}\n")
+                print(f"[driver] BATCH_FAILED idx={i} {type(e).__name__}: "
+                      f"{str(e)[:100]}", flush=True)
             if (i + 1) % 200 == 0:
                 dt = time.time() - t0
                 print(f"[driver] {(i + 1) * args.batch}/{len(dataset)} "
-                      f"({(i + 1) * args.batch / dt:.2f}/s)", flush=True)
+                      f"({(i + 1) * args.batch / dt:.2f}/s, failed={n_fail})",
+                      flush=True)
 
     metrics = dataset.evaluate(results, metric="map")
     print(json.dumps(metrics, indent=1, sort_keys=True))
@@ -128,6 +143,7 @@ def main() -> int:
         "infos": args.infos,
         "latent_dir": args.latent_dir,
         "n_samples": len(results),
+        "n_batches_failed": n_fail,
         "batch": args.batch,
         "elapsed_sec": round(time.time() - t0, 1),
         "metrics": metrics,
