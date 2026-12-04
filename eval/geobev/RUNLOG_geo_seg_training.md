@@ -117,8 +117,8 @@ Per-class iou@max (persistence / forecast / oracle):
 | divider | 0.2239 | 0.2449 | 0.2824 |
 
 **Headline:** the forecast improves over persistence in every class and
-recovers **42.3 %** of the persistence-to-oracle gap
-((0.3093-0.2845)/(0.3433-0.2845)) under geographic shift — versus **75.6 %**
+recovers **42.2 %** of the persistence-to-oracle gap
+((0.3093-0.2845)/(0.3433-0.2845)) under geographic shift — versus **75.9 %**
 on the standard split (IV paper numbers). The quantified cost of geographic
 generalization for latent forecasting through a frozen stack.
 
