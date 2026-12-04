@@ -95,32 +95,48 @@ level. See the paper draft's GeoBEV section.
 
 SLURM job 328386 (+ resubmits 328402/328448), code tag `a2d5718b0`/`8370add73`,
 forecast checkpoint `best_miou.pt` (epoch 17, proxy 0.4497). Identical eval set
-for the three paper rows: **5,894 geo-val window targets** (4th frame of every
+for the rows below: **5,894 geo-val window targets** (4th frame of every
 eligible window), each row decoded by the same frozen geo head.
 
 | Row | map/mean/iou@max | n | note |
 |---|---|---|---|
+| Linear extrap. | **0.2695** | 5,894 | training-free, z_t+(z_t−z_{t−1}) from the last two context latents |
 | Persistence | **0.2845** | 5,894 | last context frame as forecast |
 | Forecast (ours) | **0.3093** | 5,894 | `best_miou.pt` epoch 17 |
 | Real-latent oracle | **0.3433** | 5,894 | upper reference, same head |
 | Oracle, full val | 0.3490 | 3,996 | cross-check row; 2,227 batches lost to the spconv cascade (below) |
 
-Per-class iou@max (persistence / forecast / oracle):
+Per-class iou@max (linear / persistence / forecast / oracle):
 
-| class | pers | fcst | oracle |
-|---|---|---|---|
-| drivable_area | 0.5809 | 0.5986 | 0.6226 |
-| ped_crossing | 0.2138 | 0.2592 | 0.3098 |
-| walkway | 0.3220 | 0.3509 | 0.3956 |
-| stop_line | 0.1591 | 0.1740 | 0.1973 |
-| carpark_area | 0.2073 | 0.2282 | 0.2518 |
-| divider | 0.2239 | 0.2449 | 0.2824 |
+| class | lin | pers | fcst | oracle |
+|---|---|---|---|---|
+| drivable_area | 0.5631 | 0.5809 | 0.5986 | 0.6226 |
+| ped_crossing | 0.2145 | 0.2138 | 0.2592 | 0.3098 |
+| walkway | 0.3030 | 0.3220 | 0.3509 | 0.3956 |
+| stop_line | 0.1510 | 0.1591 | 0.1740 | 0.1973 |
+| carpark_area | 0.1783 | 0.2073 | 0.2282 | 0.2518 |
+| divider | 0.2069 | 0.2239 | 0.2449 | 0.2824 |
+
+**Linear-extrapolation row (T2, 2026-12-04):** SLURM job 329981_4 (attempt 4;
+attempts 1–3 aborted by the new fail-fast mode on the known stochastic spconv
+transient at batch idx=44 — restart-based isolation worked as intended),
+eval code tag `e98b588dd`, latents from `make_linear_extrapolation.py`
+(code tag `67b6964dc`; verified bit-exact against the spec formula
+z_t+(z_t−z_{t−1}) in float32, plain variant, no clamping). Clean run:
+5,894/5,894 decoded, zero failed batches, `results/linear.json`.
 
 **Headline:** the forecast improves over persistence in every class and
 recovers **42.2 %** of the persistence-to-oracle gap
 ((0.3093-0.2845)/(0.3433-0.2845)) under geographic shift — versus **75.9 %**
 on the standard split (IV paper numbers). The quantified cost of geographic
-generalization for latent forecasting through a frozen stack.
+generalization for latent forecasting through a frozen stack. The learned
+forecast beats **both** non-learned references: constant-velocity
+extrapolation in latent space lands 0.0150 *below* persistence (it leaves
+the post-ReLU latent range where activations decay; the range-projected
+max(z,0) variant, run in parallel as `linear_relu`, lands at 0.2787 and
+still does not reach persistence) — under the frozen head, naive trend
+extrapolation hurts more than it helps, so the forecast's gain is not a
+triviality of motion extrapolation.
 
 **Cross-check status (updated 2026-12-04):** the previously quoted
 .512/.506 rows cannot be attributed to this checkpoint (per anba, the
