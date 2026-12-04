@@ -3,10 +3,13 @@
 #
 # One array task per row of the GeoBEV table:
 #   0 = oracle_full   (all val tokens; cross-check vs anba's .512 row)
-#   1 = oracle        (window targets only -- identical eval set as 2/3)
+#   1 = oracle        (window targets only -- identical eval set as 2/3/4)
 #   2 = persistence
 #   3 = forecast      (requires the forecast latents to exist -- submitted
 #                      only after inference.py finished)
+#   4 = linear        (training-free linear extrapolation of the last two
+#                      context latents; requires generate_linear_baseline.py
+#                      output in $INJECT_ROOT/linear)
 # Env (set by the submitter): EVAL_DIR, BEVFUSION_CHECKOUT, INJECT_ROOT,
 #   CKPT, CFG, ENVDIR, GEOBEV_CODE_TAG, BATCH
 
@@ -16,7 +19,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
 #SBATCH --time=08:00:00
-#SBATCH --array=0-3
+#SBATCH --array=0-4
 #SBATCH --output=/mnt/beegfs/ssd/lrt81/lepo/logs/inject_%A_%a.log
 #SBATCH --error=/mnt/beegfs/ssd/lrt81/lepo/logs/inject_%A_%a.err
 
@@ -40,6 +43,7 @@ case "${SLURM_ARRAY_TASK_ID}" in
   1) NAME=oracle;       INFO="$TARGETS_PKL";    DIR="$INJECT_ROOT/oracle" ;;
   2) NAME=persistence;  INFO="$TARGETS_PKL";    DIR="$INJECT_ROOT/persistence" ;;
   3) NAME=forecast;     INFO="$TARGETS_PKL";    DIR="$INJECT_ROOT/forecast" ;;
+  4) NAME=linear;       INFO="$TARGETS_PKL";    DIR="$INJECT_ROOT/linear" ;;
   *) echo "bad task id"; exit 10 ;;
 esac
 
