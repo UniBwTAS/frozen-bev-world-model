@@ -122,11 +122,15 @@ recovers **42.2 %** of the persistence-to-oracle gap
 on the standard split (IV paper numbers). The quantified cost of geographic
 generalization for latent forecasting through a frozen stack.
 
-**Cross-check caveat:** our full-val oracle (0.3490) deviates from anba's
-quoted .512/.506 rows — what exactly those rows measure (protocol, threshold
-aggregation, eval set) is still an open question for him (see README quirks).
-All four of our rows are internally consistent (same machinery, same GT
-pipeline, same threshold sweep via the dataset's own evaluate_map).
+**Cross-check status (updated 2026-12-04):** the previously quoted
+.512/.506 rows cannot be attributed to this checkpoint (per anba, the
+numbers do not come from his geo benchmark) — they are dead as an
+external anchor and must NOT be cited. The internally consistent
+reference is our own real-latent oracle: 0.3433 on the window targets
+and 0.3490 on the surviving full-val subset (n=3,996) agree within
+0.006, which validates both the targets-based protocol and the
+injection machinery. All rows share the same GT pipeline and threshold
+sweep (the dataset's own evaluate_map).
 
 **Cascade quirk (resolves the "stochastic" spconv picture):** the first
 genuinely empty-voxel lidar sample (scene-start tokens exist only outside the
